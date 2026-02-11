@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Article Reader</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,600;1,6..72,400&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #faf9f6;
+            --text: #1a1a1a;
+            --text-secondary: #6b7280;
+            --accent: #b91c1c;
+            --accent-light: #fef2f2;
+            --border: #e5e5e5;
+            --card-bg: #ffffff;
+            --success: #059669;
+            --success-bg: #ecfdf5;
+            --warn: #d97706;
+            --warn-bg: #fffbeb;
+            --fail: #dc2626;
+            --fail-bg: #fef2f2;
+        }
+
+        body {
+            font-family: 'DM Sans', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+        .header h1 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 2.4rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--text);
+        }
+        .header h1 span { color: var(--accent); }
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-top: 0.4rem;
+        }
+
+        /* Input */
+        .input-group {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 0.85rem 1.2rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            font-family: inherit;
+            background: var(--card-bg);
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        .input-group input:focus {
+            border-color: var(--accent);
+        }
+        .input-group input::placeholder {
+            color: #aaa;
+        }
+        .input-group button {
+            padding: 0.85rem 1.8rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .input-group button:hover {
+            background: #991b1b;
+            transform: translateY(-1px);
+        }
+        .input-group button:disabled {
+            background: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Methods panel */
+        .methods-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .methods-panel h3 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.8rem;
+        }
+        .method-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.45rem 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+        .method-icon {
+            width: 20px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .method-name { flex: 1; }
+        .method-badge {
+            padding: 0.15rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .badge-ok { background: var(--success-bg); color: var(--success); }
+        .badge-fail { background: var(--fail-bg); color: var(--fail); }
+        .badge-wait { background: var(--warn-bg); color: var(--warn); }
+        .badge-skip { background: #f3f4f6; color: #9ca3af; }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid var(--warn);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Article */
+        .article-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2.5rem 2rem;
+            margin-bottom: 1.5rem;
+        }
+        .article-source {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .article-source a { color: var(--accent); text-decoration: none; }
+        .article-source a:hover { text-decoration: underline; }
+
+        .article-content {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.18rem;
+            line-height: 1.9;
+            color: #222;
+        }
+        .article-content h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            line-height: 1.25;
+            margin: 0 0 1.2rem;
+            color: #111;
+        }
+        .article-content h2 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.3;
+            margin: 2rem 0 0.8rem;
+        }
+        .article-content h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 1.5rem 0 0.6rem;
+        }
+        .article-content p {
+            margin: 0 0 1.2rem;
+        }
+        .article-content blockquote {
+            border-left: 3px solid var(--accent);
+            padding-left: 1.2rem;
+            margin: 1.5rem 0;
+            font-style: italic;
+            color: #555;
+        }
+        .article-content ul, .article-content ol {
+            margin: 0.8rem 0 1.2rem 1.5rem;
+        }
+        .article-content li { margin-bottom: 0.4rem; }
+
+        /* Archive links */
+        .archive-links {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .archive-links h3 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.8rem;
+        }
+        .archive-link {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.7rem 1rem;
+            margin: 0.4rem 0;
+            background: var(--bg);
+            border-radius: 8px;
+            text-decoration: none;
+            color: var(--text);
+            font-size: 0.9rem;
+            transition: all 0.15s;
+        }
+        .archive-link:hover {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+        .archive-link .link-icon { font-size: 1.3rem; }
+        .archive-link .link-label { font-weight: 500; }
+        .archive-link .link-url {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+        .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+        .empty-state h2 {
+            font-family: 'Newsreader', Georgia, serif;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+        .empty-state p { max-width: 500px; margin: 0 auto; line-height: 1.7; }
+
+        .how-it-works {
+            margin-top: 2rem;
+            text-align: left;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .how-it-works h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.8rem;
+        }
+        .step {
+            display: flex;
+            gap: 0.8rem;
+            padding: 0.5rem 0;
+        }
+        .step-num {
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .step-text { font-size: 0.9rem; }
+
+        /* Error */
+        .error-box {
+            background: var(--fail-bg);
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            padding: 1.2rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .error-box h4 { color: var(--fail); margin-bottom: 0.4rem; }
+
+        /* Toggle */
+        details summary {
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 1rem; }
+            .input-group { flex-direction: column; }
+            .article-container { padding: 1.5rem 1rem; }
+            .article-content { font-size: 1.05rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 Article <span>Reader</span></h1>
+            <p>Wklej link do artykułu — znajdę pełną treść</p>
+        </div>
+
+        <div class="input-group">
+            <input type="url" id="urlInput" placeholder="https://www.nytimes.com/2025/..." autofocus>
+            <button id="readBtn" onclick="startReading()">📖 Czytaj</button>
+        </div>
+
+        <div id="output">
+            <div class="empty-state">
+                <div class="icon">📰</div>
+                <h2>Wklej link powyżej</h2>
+                <p>Aplikacja spróbuje kilku metod, by znaleźć pełną treść artykułu: archiwa, crawlery, proxy.</p>
+
+                <div class="how-it-works">
+                    <h3>Jak to działa?</h3>
+                    <div class="step">
+                        <div class="step-num">1</div>
+                        <div class="step-text">Pobiera stronę bezpośrednio (bez JS — omija soft-paywalle oparte na JavaScript)</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">2</div>
+                        <div class="step-text">Szuka kopii w Wayback Machine i Archive.today</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">3</div>
+                        <div class="step-text">Próbuje Google Translate jako proxy</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-num">4</div>
+                        <div class="step-text">Porównuje długość treści z każdego źródła i wybiera najlepszą</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    const JUNK_RE = /comment|social|share|related|recommend|sidebar|widget|advert|promo|newsletter|subscribe|signup|sign-up|popup|modal|cookie|consent|paywall|meter|piano|gate|overlay|banner|sponsor|trending|popular|more-from|also-read|outbrain|taboola|figcaption|caption|credit|photographer/i;
+
+    const REMOVE_TAGS = new Set([
+        'script','style','noscript','iframe','svg','nav','header','footer',
+        'aside','form','button','input','select','textarea','video','audio',
+        'source','picture','canvas','figure','img'
+    ]);
+
+    function cleanUrl(url) {
+        url = url.trim();
+        if (!url.startsWith('http://') && !url.startsWith('https://')) url = 'https://' + url;
+        return url;
+    }
+
+    function extractArticle(doc) {
+        // Usuń śmieci
+        doc.querySelectorAll(Array.from(REMOVE_TAGS).join(',')).forEach(el => el.remove());
+        doc.querySelectorAll('*').forEach(el => {
+            const cls = (el.className || '').toString();
+            const id = el.id || '';
+            if (JUNK_RE.test(cls) || JUNK_RE.test(id)) el.remove();
+        });
+
+        // Tytuł
+        let title = '';
+        const ogTitle = doc.querySelector('meta[property="og:title"]');
+        if (ogTitle) title = ogTitle.getAttribute('content') || '';
+        if (!title) {
+            const h1 = doc.querySelector('h1');
+            if (h1) title = h1.textContent.trim();
+        }
+        if (!title) {
+            const t = doc.querySelector('title');
+            if (t) title = t.textContent.trim();
+        }
+
+        // Znajdź artykuł
+        let article = doc.querySelector('article')
+            || doc.querySelector('[itemprop="articleBody"]')
+            || doc.querySelector('[role="article"]');
+
+        if (!article) {
+            const selectors = [
+                'div[class*="article-body"], div[class*="article-content"], div[class*="story-body"]',
+                'div[class*="post-content"], div[class*="entry-content"]',
+                'div[id*="article"], div[id*="content"], main',
+            ];
+            for (const sel of selectors) {
+                article = doc.querySelector(sel);
+                if (article) break;
+            }
+        }
+
+        // Heurystyka: div z największą liczbą <p>
+        if (!article) {
+            let best = null, bestCount = 0;
+            doc.querySelectorAll('div, section, main').forEach(div => {
+                const pCount = div.querySelectorAll(':scope > p').length;
+                if (pCount > bestCount) { bestCount = pCount; best = div; }
+            });
+            if (best && bestCount >= 3) article = best;
+        }
+
+        if (!article) article = doc.body || doc.documentElement;
+
+        // Zbierz paragraf
+        const parts = [];
+        const seen = new Set();
+        article.querySelectorAll('p, h1, h2, h3, h4, blockquote').forEach(el => {
+            const text = el.textContent.trim();
+            if (text.length < 20) return;
+            const norm = text.toLowerCase().replace(/\s+/g, ' ');
+            if (seen.has(norm)) return;
+            seen.add(norm);
+
+            const tag = el.tagName.toLowerCase();
+            if (tag === 'p') {
+                parts.push(`<p>${escapeButKeepInline(el)}</p>`);
+            } else if (tag.match(/^h[1-6]$/)) {
+                if (text !== title) parts.push(`<${tag}>${esc(text)}</${tag}>`);
+            } else if (tag === 'blockquote') {
+                parts.push(`<blockquote><p>${esc(text)}</p></blockquote>`);
+            }
+        });
+
+        return { title, content: parts.join('\n'), textLength: parts.reduce((a,p) => a + stripTags(p).length, 0) };
+    }
+
+    function escapeButKeepInline(el) {
+        let html = '';
+        el.childNodes.forEach(node => {
+            if (node.nodeType === 3) { html += esc(node.textContent); return; }
+            if (!node.tagName) { html += esc(node.textContent || ''); return; }
+            const tag = node.tagName.toLowerCase();
+            if (tag === 'em' || tag === 'i') html += `<em>${esc(node.textContent)}</em>`;
+            else if (tag === 'strong' || tag === 'b') html += `<strong>${esc(node.textContent)}</strong>`;
+            else if (tag === 'a') html += `<a href="${esc(node.getAttribute('href') || '')}">${esc(node.textContent)}</a>`;
+            else if (tag === 'br') html += '<br>';
+            else html += esc(node.textContent || '');
+        });
+        return html;
+    }
+
+    function esc(s) {
+        const d = document.createElement('div');
+        d.appendChild(document.createTextNode(s || ''));
+        return d.innerHTML;
+    }
+    function stripTags(h) {
+        const d = document.createElement('div'); d.innerHTML = h; return d.textContent || '';
+    }
+
+    // ─── Metody pobierania ───
+
+    async function fetchDirect(url) {
+        // Bezpośredni fetch - działa na stronach bez restrykcji CORS
+        try {
+            const resp = await fetch(url, { mode: 'cors', headers: { 'Accept': 'text/html' } });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            return { ...extractArticle(doc), method: 'Bezpośredni fetch', sourceUrl: url, success: true };
+        } catch (e) {
+            return { title: '', content: '', textLength: 0, method: 'Bezpośredni fetch', sourceUrl: url, success: false, error: e.message };
+        }
+    }
+
+    async function fetchWayback(url) {
+        try {
+            const apiResp = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}`);
+            const data = await apiResp.json();
+            const snap = data?.archived_snapshots?.closest;
+            if (!snap?.available) throw new Error('Brak zarchiwizowanej kopii');
+
+            let archiveUrl = snap.url;
+            // id_ = raw without toolbar
+            archiveUrl = archiveUrl.replace(/(web\/\d+)\//, '$1id_/');
+
+            const resp = await fetch(archiveUrl, { mode: 'cors' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const html = await resp.text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            // Usuń toolbar Wayback
+            doc.querySelectorAll('[id*="wm-"],[id*="wayback"]').forEach(el => el.remove());
+
+            const ts = snap.timestamp || '';
+            const dateStr = ts.length >= 8 ? ` (${ts.slice(0,4)}-${ts.slice(4,6)}-${ts.slice(6,8)})` : '';
+
+            return {
+                ...extractArticle(doc),
+                method: `Wayback Machine${dateStr}`,
+                sourceUrl: snap.url,
+                success: true
+            };
+        } catch (e) {
+            return { title: '', content: '', textLength: 0, method: 'Wayback Machine', sourceUrl: url, success: false, error: e.message };
+        }
+    }
+
+    async function fetchWaybackAPI(url) {
+        // Sprawdź tylko czy istnieje (szybkie)
+        try {
+            const resp = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}`);
+            const data = await resp.json();
+            const snap = data?.archived_snapshots?.closest;
+            return snap?.available ? snap.url : null;
+        } catch { return null; }
+    }
+
+    function generateArchiveLinks(url) {
+        const encoded = encodeURIComponent(url);
+        return [
+            { icon: '🏛️', label: 'Wayback Machine', url: `https://web.archive.org/web/${url}`, desc: 'archive.org' },
+            { icon: '📦', label: 'Archive.today', url: `https://archive.ph/newest/${url}`, desc: 'archive.ph' },
+            { icon: '🌐', label: 'Google Translate (proxy)', url: `https://translate.google.com/translate?sl=en&tl=pl&u=${encoded}`, desc: 'translate.google.com' },
+            { icon: '🗑️', label: 'RemovePaywall.com', url: `https://www.removepaywall.com/search?url=${encoded}`, desc: 'removepaywall.com' },
+            { icon: '⚡', label: 'SMRY.ai', url: `https://smry.ai/${url}`, desc: 'smry.ai' },
+        ];
+    }
+
+    // ─── Główna logika ───
+
+    async function startReading() {
+        const urlInput = document.getElementById('urlInput');
+        const btn = document.getElementById('readBtn');
+        const output = document.getElementById('output');
+        let url = urlInput.value;
+
+        if (!url.trim()) return;
+        url = cleanUrl(url);
+
+        btn.disabled = true;
+        btn.textContent = '⏳ Szukam...';
+
+        // Pokaż panel metod
+        const methods = [
+            { id: 'direct', name: 'Bezpośredni fetch', icon: '📡' },
+            { id: 'wayback', name: 'Wayback Machine', icon: '🏛️' },
+        ];
+
+        let html = '<div class="methods-panel"><h3>Metody</h3>';
+        methods.forEach(m => {
+            html += `<div class="method-row" id="method-${m.id}">
+                <span class="method-icon">${m.icon}</span>
+                <span class="method-name">${m.name}</span>
+                <span class="method-badge badge-wait"><span class="spinner"></span> sprawdzam</span>
+            </div>`;
+        });
+        html += '</div><div id="article-area"></div><div id="links-area"></div>';
+        output.innerHTML = html;
+
+        const results = [];
+
+        // 1. Bezpośredni fetch
+        const directResult = await fetchDirect(url);
+        results.push(directResult);
+        updateMethodBadge('direct', directResult);
+
+        // 2. Wayback Machine
+        const waybackResult = await fetchWayback(url);
+        results.push(waybackResult);
+        updateMethodBadge('wayback', waybackResult);
+
+        // Wybierz najlepszy
+        const successful = results.filter(r => r.success && r.textLength > 200)
+            .sort((a, b) => b.textLength - a.textLength);
+
+        const articleArea = document.getElementById('article-area');
+        const linksArea = document.getElementById('links-area');
+
+        // Zawsze pokaż linki do archiwów
+        const archiveLinks = generateArchiveLinks(url);
+        let linksHtml = '<div class="archive-links"><h3>🔗 Otwórz w serwisach archiwizujących:</h3>';
+        archiveLinks.forEach(l => {
+            linksHtml += `<a href="${l.url}" target="_blank" rel="noopener" class="archive-link">
+                <span class="link-icon">${l.icon}</span>
+                <span>
+                    <span class="link-label">${l.label}</span><br>
+                    <span class="link-url">${l.desc}</span>
+                </span>
+            </a>`;
+        });
+        linksHtml += '</div>';
+        linksArea.innerHTML = linksHtml;
+
+        if (successful.length > 0) {
+            let best = successful[0];
+
+            // Wykryj paywall — jeśli archiwalna wersja jest znacznie dłuższa
+            const directLen = directResult.success ? directResult.textLength : 0;
+            const archiveResults = successful.filter(r => r.method.includes('Wayback'));
+            if (archiveResults.length > 0) {
+                const bestArchive = archiveResults[0];
+                if (bestArchive.textLength > directLen * 1.5 && bestArchive.textLength > 800) {
+                    best = bestArchive;
+                }
+            }
+
+            const quality = best.textLength > 800 ? '🟢 Pełny artykuł' : '🟡 Możliwy fragment';
+            articleArea.innerHTML = `
+                <div class="article-container">
+                    <div class="article-source">
+                        ${quality} · ${best.textLength.toLocaleString()} znaków · ${best.method}
+                        ${best.sourceUrl !== url ? ` · <a href="${best.sourceUrl}" target="_blank">źródło</a>` : ''}
+                    </div>
+                    <div class="article-content">
+                        ${best.title ? `<h1>${esc(best.title)}</h1>` : ''}
+                        ${best.content}
+                    </div>
+                </div>
+            `;
+        } else {
+            articleArea.innerHTML = `
+                <div class="error-box">
+                    <h4>😔 Nie udało się pobrać treści bezpośrednio</h4>
+                    <p>Strona prawdopodobnie blokuje CORS lub używa twardego paywalla.<br>
+                    Spróbuj otworzyć artykuł przez jeden z poniższych serwisów archiwizujących,
+                    lub użyj <strong>wersji Streamlit</strong> (działa po stronie serwera, bez ograniczeń CORS).</p>
+                </div>
+            `;
+        }
+
+        btn.disabled = false;
+        btn.textContent = '📖 Czytaj';
+    }
+
+    function updateMethodBadge(id, result) {
+        const row = document.getElementById(`method-${id}`);
+        if (!row) return;
+        const badge = row.querySelector('.method-badge');
+        if (result.success && result.textLength > 200) {
+            const full = result.textLength > 800 ? '✅ PEŁNY' : '⚠️ FRAGMENT';
+            badge.className = 'method-badge badge-ok';
+            badge.textContent = `${full} — ${result.textLength.toLocaleString()} zn.`;
+        } else {
+            badge.className = 'method-badge badge-fail';
+            badge.textContent = `❌ ${result.error || 'brak treści'}`;
+        }
+    }
+
+    // Enter → szukaj
+    document.getElementById('urlInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') startReading();
+    });
+    </script>
+</body>
+</html>
